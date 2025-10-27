@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💖 心之恋 💖</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #1a0015 10%, #000 90%);
+  }
+
+  canvas {
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  #lyrics {
+    position: absolute;
+    bottom: 100px;
+    width: 100%;
+    text-align: center;
+    font-size: 26px;
+    font-family: "Georgia", serif;
+    color: #ffb6c1;
+    text-shadow: 0 0 15px #ff5fa5, 0 0 25px #ff2b6d;
+    transition: opacity 0.8s;
+    line-height: 1.7em;
+  }
+
+  .pinyin {
+    font-size: 20px;
+    color: #ffd1dc;
+    text-shadow: 0 0 10px #ff8fb0;
+    display: block;
+  }
+
+  .vietnamese {
+    font-size: 20px;
+    color: #a3ffea;
+    text-shadow: 0 0 10px #30ffc3;
+    display: none; /* mặc định ẩn */
+  }
+
+  .hearts-love {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-45deg);
+    color: rgba(255,255,255,0.3);
+    font-size: 8vw;
+    font-weight: bold;
+    font-family: 'Te Amo', cursive;
+    pointer-events: none;
+    animation: beat 1s infinite;
+  }
+
+  @keyframes beat {
+    0%, 100% { transform: translate(-50%, -50%) rotate(-45deg) scale(1); }
+    50% { transform: translate(-50%, -50%) rotate(-45deg) scale(1.25); }
+  }
+
+  #toggleTrans {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: #ff2b6d;
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-size: 16px;
+    box-shadow: 0 0 10px #ff5fa5;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+  #toggleTrans:hover {
+    transform: scale(1.1);
+  }
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+<div class="hearts-love">❤️</div>
+<div id="lyrics"></div>
+<button id="toggleTrans">🈶 Hiện dịch</button>
+
+<!-- 🎵 Nhạc nền -->
+<audio id="music" autoplay loop></audio>
+<script>
+  const music = document.getElementById("music");
+  music.src = "https://github.com/2002hale2002-glitch/taihoang/raw/refs/heads/main/tiktok_nwm_7561762560786074898.mp3";
+  document.body.addEventListener("click", () => music.play());
+</script>
+
+<script>
+// ==== Lời tiếng Trung + Pinyin + Dịch Việt ====
+const lines = [
+  ["停下来一会儿吧，沉睡的人，我正在寻找你。", "Tíng xià lái yī huì er ba, chén shuì de rén, wǒ zhèng zài xún zhǎo nǐ.", "Dừng lại một chút thôi, người ngủ say anh đang tìm kiếm."],
+  ["没有什么困难能阻止我来到你身边！", "Méi yǒu shén me kùn nán néng zǔ zhǐ wǒ lái dào nǐ shēn biān!", "Chẳng còn điều gì khó khăn để cản ngăn anh tới bên em!"],
+  ["无论我在哪里，我都会回到你身边。", "Wú lùn wǒ zài nǎ lǐ, wǒ dōu huì huí dào nǐ shēn biān.", "Dù ở đâu anh cũng sẽ trở về."],
+  ["能见到你，是我回家的第一个理由。", "Néng jiàn dào nǐ, shì wǒ huí jiā de dì yī gè lǐ yóu.", "Để gặp được chính em là điều đầu tiên khiến anh trở về nhà."],
+  ["让我变得更靠近你。", "Ràng wǒ biàn dé gèng kào jìn nǐ.", "Hãy để anh trở nên gần gũi với em."],
+  ["我想让你成为我的人。", "Wǒ xiǎng ràng nǐ chéng wéi wǒ de rén.", "Anh muốn em là của anh."],
+  ["所以，宝贝，请接受我所有的爱。", "Suǒ yǐ, bǎo bèi, qǐng jiē shòu wǒ suǒ yǒu de ài.", "Cho nên, baby à, hãy đón nhận hết tình cảm của anh."],
+  ["我想成为你的男朋友。", "Wǒ xiǎng chéng wéi nǐ de nán péng yǒu.", "Anh muốn là bạn trai của em."],
+  ["宝贝，我向你发誓，我的爱是真的。", "Bǎo bèi, wǒ xiàng nǐ fā shì, wǒ de ài shì zhēn de.", "Baby, anh thề với em, tình yêu của anh là thật."],
+  ["我想和你在一起度过时光。", "Wǒ xiǎng hé nǐ zài yī qǐ dù guò shí guāng.", "Anh muốn dành thời gian bên em."],
+  ["我会让你看到美好的事物。😘", "Wǒ huì ràng nǐ kàn dào měi hǎo de shì wù. 😘", "Anh sẽ cho em thấy điều gì đó tốt đẹp. 😘"]
+];
+
+let showVietnamese = false;
+const toggleBtn = document.getElementById("toggleTrans");
+toggleBtn.addEventListener("click", () => {
+  showVietnamese = !showVietnamese;
+  toggleBtn.textContent = showVietnamese ? "🚫 Ẩn dịch" : "🈶 Hiện dịch";
+});
+
+let lineIndex = 0;
+const lyric = document.getElementById("lyrics");
+
+function typeLine() {
+  if (lineIndex >= lines.length) {
+    lyric.style.opacity = 0;
+    setTimeout(() => {
+      lineIndex = 0;
+      lyric.style.opacity = 1;
+      typeLine();
+    }, 30000); // nghỉ 30s rồi lặp lại
+    return;
+  }
+
+  lyric.innerHTML = "";
+  const [chinese, pinyin, vietnamese] = lines[lineIndex];
+  let i = 0;
+  let text = "";
+  const interval = setInterval(() => {
+    text = chinese.slice(0, i);
+    lyric.innerHTML = `
+      ${text}<br>
+      <span class="pinyin">${pinyin}</span>
+      <span class="vietnamese" style="display:${showVietnamese ? 'block' : 'none'}">${vietnamese}</span>
+    `;
+    i++;
+    if (i > chinese.length) {
+      clearInterval(interval);
+      setTimeout(() => {
+        lyric.style.opacity = 0;
+        setTimeout(() => {
+          lyric.style.opacity = 1;
+          lineIndex++;
+          typeLine();
+        }, 1000);
+      }, 10000); // hiển thị 10s
+    }
+  }, 80);
+}
+typeLine();
+
+// ==== Hiệu ứng trái tim ====
+const canvas = document.getElementById("heart");
+const ctx = canvas.getContext("2d");
+let w, h;
+
+function resize() {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+const particles = [];
+const particleCount = 1200;
+function heartFunction(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+  return {x, y};
+}
+
+for (let i = 0; i < particleCount; i++) {
+  const t = Math.random() * Math.PI * 2;
+  const {x, y} = heartFunction(t);
+  particles.push({
+    x: x * 17 + (Math.random() - 0.5) * 20,
+    y: y * 17 + (Math.random() - 0.5) * 20,
+    size: Math.random() * 2 + 1,
+    alpha: Math.random() * 0.9 + 0.1,
+    speed: Math.random() * 0.015 + 0.005
+  });
+}
+
+function drawHeart() {
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w/2, h/2 + 40);
+
+  particles.forEach(p => {
+    const glow = 0.8 + 0.4 * Math.sin(Date.now() * p.speed * 8);
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255, 80, 150, ${p.alpha * glow})`;
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = `rgba(255, 100, 150, ${p.alpha * glow})`;
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (Math.random() < 0.005) {
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255, 180, 200, 0.6)`;
+      ctx.arc(p.x * (1 + Math.random()*0.04), p.y * (1 + Math.random()*0.04), p.size * 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+  });
+
+  ctx.restore();
+  requestAnimationFrame(drawHeart);
+}
+drawHeart();
+</script>
+</body>
+</html>
